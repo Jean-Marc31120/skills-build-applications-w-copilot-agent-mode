@@ -63,6 +63,30 @@ describe('OctoFit API contract', () => {
     expect(listed.body.teams[0]).toMatchObject({ name: 'Octocats', mascot: 'Mona' });
     expect(listed.body.teams[0].members.map((id: string) => id.toString())).toContain(member._id.toString());
   });
+  it('moves members from every other team when creating a team', async () => {
+    const { user, team: previousTeam } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Previous team');
+    const anotherPreviousTeam = await Team.create({ name: 'Another previous team', mascot: 'Copilot', members: [user._id] });
+
+    const response = await request(app).post('/api/teams').send({
+      name: 'New team',
+      mascot: 'Octocat',
+      members: [user._id.toString()],
+    });
+
+    expect(response.status).toBe(201);
+    const newTeamId = response.body.team._id;
+    const [updatedUser, updatedPreviousTeam, updatedAnotherPreviousTeam, newTeam] = await Promise.all([
+      User.findById(user._id),
+      Team.findById(previousTeam._id),
+      Team.findById(anotherPreviousTeam._id),
+      Team.findById(newTeamId),
+    ]);
+
+    expect(updatedUser?.team?.toString()).toBe(newTeamId);
+    expect(updatedPreviousTeam?.members.map((member) => member.toString())).not.toContain(user._id.toString());
+    expect(updatedAnotherPreviousTeam?.members.map((member) => member.toString())).not.toContain(user._id.toString());
+    expect(newTeam?.members.map((member) => member.toString())).toContain(user._id.toString());
+  });
   it('orders leaderboard entries by total points', async () => {
     const mona = await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Octocats');
     const hubot = await createUserAndTeam('Hubot', 'hubot@example.com', 'Hubot', 'Robocats');
