@@ -5,6 +5,7 @@ type Team = {
   name: string;
   mascot?: string;
   members: string[];
+  memberNames: string[];
 };
 
 type TeamsResponse = {
@@ -39,7 +40,7 @@ export default function Teams() {
               <li key={`${team.name}-${index}`}>
                 {team.name}
                 {team.mascot ? ` - Mascot: ${team.mascot}` : ''}
-                {team.members?.length ? ` - Members: ${team.members.join(', ')}` : ''}
+                {team.memberNames.length ? ` - Members: ${team.memberNames.join(', ')}` : ''}
               </li>
             ))}
           </ul>

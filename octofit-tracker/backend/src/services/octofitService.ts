@@ -35,12 +35,15 @@ export async function createActivity(input: unknown) {
     throw Object.assign(new Error('Activity input is invalid'), { status: 400 });
   }
 
-  const [userExists, teamExists] = await Promise.all([
-    User.exists({ _id: userId }),
+  const [user, teamExists] = await Promise.all([
+    User.findById(userId).select('team').lean(),
     Team.exists({ _id: teamId }),
   ]);
-  if (!userExists || !teamExists) {
+  if (!user || !teamExists) {
     throw Object.assign(new Error('Activity user or team was not found'), { status: 404 });
+  }
+  if (user.team?.toString() !== new mongoose.Types.ObjectId(teamId).toString()) {
+    throw Object.assign(new Error('Activity team does not match the user team'), { status: 409 });
   }
 
   return Activity.create({
@@ -54,7 +57,26 @@ export async function createActivity(input: unknown) {
 }
 
 export async function listTeams() {
-  return Team.find().lean();
+  const teams = await Team.find().lean();
+  const memberIds = teams.flatMap((team) => team.members);
+  const users = memberIds.length
+    ? await User.find({ _id: { $in: memberIds } }).select('_id name').lean()
+    : [];
+
+  const namesById = new Map(
+    users.map((user) => [user._id.toString(), user.name]),
+  );
+
+  return teams.map((team) => ({
+    ...team,
+    memberNames: team.members.map((memberId) => {
+      const name = namesById.get(memberId.toString());
+      if (name === undefined) {
+        throw new Error(`Team member ${memberId.toString()} was not found`);
+      }
+      return name;
+    }),
+  }));
 }
 
 export async function createTeam(input: unknown) {
@@ -74,6 +96,9 @@ export async function createTeam(input: unknown) {
   if (members !== undefined) {
     if (!isObjectIdArray(members)) {
       throw Object.assign(new Error('Team members must be ObjectId strings'), { status: 400 });
+    }
+    if (new Set(members.map((memberId) => memberId.toLowerCase())).size !== members.length) {
+      throw Object.assign(new Error('Team members must not contain duplicate IDs'), { status: 400 });
     }
     memberIds = members;
   }
