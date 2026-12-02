@@ -4,8 +4,8 @@ import { getJson } from '../api/client.js';
 type Team = {
   name: string;
   mascot?: string;
-  members: string[];
-  memberNames: string[];
+  members?: string[];
+  memberNames?: string[];
 };
 
 type TeamsResponse = {
@@ -36,13 +36,16 @@ export default function Teams() {
           <p>No teams</p>
         ) : (
           <ul>
-            {teams.map((team, index) => (
-              <li key={`${team.name}-${index}`}>
-                {team.name}
-                {team.mascot ? ` - Mascot: ${team.mascot}` : ''}
-                {team.memberNames.length ? ` - Members: ${team.memberNames.join(', ')}` : ''}
-              </li>
-            ))}
+            {teams.map((team, index) => {
+              const memberNames = team.memberNames ?? [];
+              return (
+                <li key={`${team.name}-${index}`}>
+                  {team.name}
+                  {team.mascot ? ` - Mascot: ${team.mascot}` : ''}
+                  {memberNames.length ? ` - Members: ${memberNames.join(', ')}` : ''}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -42,12 +42,22 @@ describe('OctoFit presentation contract', () => {
   it('renders teams, leaderboard, and workout suggestions with accessible content', async () => {
     const teams = renderRoute('/teams');
     await waitFor(() => expect(screen.getByText(/Octocats/)).toBeInTheDocument());
+    expect(screen.getByText(/Members: Mona/)).toBeInTheDocument();
     teams.unmount();
     const leaderboard = renderRoute('/leaderboard');
     await waitFor(() => expect(screen.getByText(/90/)).toBeInTheDocument());
     leaderboard.unmount();
     renderRoute('/workouts');
     await waitFor(() => expect(screen.getByText(/Intervals/)).toBeInTheDocument());
+  });
+
+  it('does not display member IDs as names when names are unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+      teams: [{ name: 'Octocats', members: ['mona-id'] }],
+    }), { status: 200 })));
+    renderRoute('/teams');
+    await waitFor(() => expect(screen.getByText(/Octocats/)).toBeInTheDocument());
+    expect(screen.queryByText(/mona-id/)).not.toBeInTheDocument();
   });
 
   it('requests workout suggestions for a specific user', async () => {
