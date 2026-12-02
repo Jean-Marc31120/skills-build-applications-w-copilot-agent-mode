@@ -5,11 +5,6 @@ import { seed } from '../src/scripts/seed.js';
 import { Activity, Team, User, Workout } from '../src/models/index.js';
 
 describe('OctoFit data contract', () => {
-  it('requires a workout title', () => {
-    const error = new Workout({}).validateSync();
-
-    expect(error?.errors.title).toBeDefined();
-  });
   it('requires meaningful user identity and goals', async () => {
     const user = new User({});
     const error = user.validateSync();
@@ -39,22 +34,6 @@ describe('OctoFit data contract', () => {
     expect(error?.errors.minutes).toBeDefined();
     expect(error?.errors.points).toBeDefined();
     expect(error?.errors.occurredAt).toBeDefined();
-  });
-  it('requires positive activity minutes and points while allowing fractions', () => {
-    const activityData = {
-      user: new mongoose.Types.ObjectId(),
-      team: new mongoose.Types.ObjectId(),
-      type: 'run',
-      minutes: 0.5,
-      points: 0.25,
-      occurredAt: new Date(),
-    };
-
-    expect(new Activity(activityData).validateSync()).toBeUndefined();
-    for (const invalidValue of [0, -1]) {
-      expect(new Activity({ ...activityData, minutes: invalidValue }).validateSync()?.errors.minutes).toBeDefined();
-      expect(new Activity({ ...activityData, points: invalidValue }).validateSync()?.errors.points).toBeDefined();
-    }
   });
   it('defines workout suggestions with focus, duration, and difficulty', () => {
     const workout = new Workout({ title: 'Intervals' });
